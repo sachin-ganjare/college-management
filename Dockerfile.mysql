@@ -1,0 +1,13 @@
+# Build from the project root:
+#   docker build -f Dockerfile.mysql -t college-management-mysql .
+#
+# Start after creating the shared network:
+#   docker run -d --name college-mysql --network college-network --restart unless-stopped -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=college_management -p 3306:3306 -v college_mysql_data:/var/lib/mysql college-management-mysql
+# Wait for MySQL to become ready:
+#   docker logs -f college-mysql
+# Press Ctrl+C to stop following logs; this leaves the container running.
+# The root password shown here is for local development only.
+
+FROM mysql:8.0
+
+EXPOSE 3306

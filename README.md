@@ -100,6 +100,7 @@ The backend exposes REST APIs under `/api/*`, and the `frontend/` folder contain
 - Java 21
 - Maven
 - MySQL
+- Docker (for building and running the application containers)
 
 ## Database Setup
 
@@ -138,6 +139,83 @@ The server runs on `http://localhost:8080`.
 ### 3. Open the frontend
 
 Open the HTML files in the `frontend/` folder in your browser, or serve them from a static web server if you prefer.
+
+## Docker Deployment
+
+The application uses three Dockerfiles and three containers; Docker Compose is not required:
+
+- `Dockerfile`: builds the Spring Boot backend with a multi-stage Maven/JDK build.
+- `Dockerfile.mysql`: uses the official MySQL 8.0 image.
+- `Dockerfile.frontend`: serves the static frontend files with Nginx.
+
+Run the following commands from the project root in PowerShell.
+
+### 1. Create a shared network
+
+```powershell
+docker network create college-network
+```
+
+### 2. Build all three images
+
+```powershell
+docker build -f Dockerfile.mysql -t college-management-mysql .
+docker build -f Dockerfile -t college-management-backend .
+docker build -f Dockerfile.frontend -t college-management-frontend .
+```
+
+### 3. Start MySQL
+
+The password below is for local development only. The named volume keeps database files when the container is removed.
+
+```powershell
+docker run -d --name college-mysql --network college-network --restart unless-stopped -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=college_management -p 3306:3306 -v college_mysql_data:/var/lib/mysql college-management-mysql
+```
+
+Wait until MySQL reports that it is ready:
+
+```powershell
+docker logs -f college-mysql
+```
+
+Press `Ctrl+C` to stop following the logs; this does not stop the container.
+
+### 4. Start the backend
+
+```powershell
+docker run -d --name college-backend --network college-network --restart unless-stopped -p 8080:8080 -e "SPRING_DATASOURCE_URL=jdbc:mysql://college-mysql:3306/college_management?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true" -e SPRING_DATASOURCE_USERNAME=root -e SPRING_DATASOURCE_PASSWORD=root college-management-backend
+```
+
+### 5. Start the frontend
+
+```powershell
+docker run -d --name college-frontend --restart unless-stopped -p 80:80 college-management-frontend
+```
+
+Open the frontend at `http://localhost`; it sends API requests to the backend at `http://localhost:8080/api`. If port 80 is already in use, use `-p 8081:80` and open `http://localhost:8081`.
+
+Check running containers and logs:
+
+```powershell
+docker ps
+docker logs -f college-backend
+docker logs -f college-frontend
+```
+
+Stop and remove the containers when finished. The database volume is retained:
+
+```powershell
+docker stop college-frontend college-backend college-mysql
+docker rm college-frontend college-backend college-mysql
+docker network rm college-network
+```
+
+To delete the MySQL data too, remove the volume explicitly:
+
+```powershell
+docker volume rm college_mysql_data
+```
+
 
 ## Notes
 

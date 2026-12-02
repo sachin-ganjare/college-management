@@ -1,0 +1,13 @@
+# Build from the project root:
+#   docker build -f Dockerfile.frontend -t college-management-frontend .
+#
+# Start the static frontend container:
+#   docker run -d --name college-frontend --restart unless-stopped -p 80:80 college-management-frontend
+# Open http://localhost. The frontend calls the backend at http://localhost:8080/api.
+# If host port 80 is busy, map another host port, for example -p 8081:80.
+
+FROM nginx:alpine
+
+COPY frontend/ /usr/share/nginx/html/
+
+EXPOSE 80
